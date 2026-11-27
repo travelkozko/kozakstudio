@@ -7,7 +7,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>SILLAGE — Ателье ароматов</title>
 <script>
-const BUILD = "202611272240";
+const BUILD = "202611272255";
 const LANG = (() => {
   try {
     const q = new URLSearchParams(location.search).get("lang");
@@ -134,8 +134,31 @@ button:focus-visible, input:focus-visible {
 
 .brand {
   display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-btn {
+  display: inline-flex;
   align-items: baseline;
   gap: 8px;
+  padding: 2px 4px;
+  border-radius: 10px;
+}
+
+.back-start-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(19, 22, 28, 0.72);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--paper);
 }
 
 .brand-mark {
@@ -898,8 +921,13 @@ button:focus-visible, input:focus-visible {
   <!-- TOP BAR -->
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">SILLAGE</span>
-      <span class="brand-city" data-i18n="city">Грасс · Ателье</span>
+      <button class="back-start-btn" id="backToIntroBtn" type="button" aria-label="На стартовую">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button class="brand-btn" id="brandHomeBtn" type="button" aria-label="На стартовую">
+        <span class="brand-mark">SILLAGE</span>
+        <span class="brand-city" data-i18n="city">Грасс · Ателье</span>
+      </button>
     </div>
     <div class="top-actions">
       <button class="icon-pill" id="soundBtn" type="button" aria-pressed="true" aria-label="Звук">
@@ -1050,11 +1078,16 @@ button:focus-visible, input:focus-visible {
 
   <!-- INTRO SCREEN -->
   <div class="intro has-media" id="introScreen">
-    <video class="intro-video ready" id="introVideo" src="media/intro.mp4?b=202611272240" poster="media/start.jpg?b=202611272240" autoplay muted playsinline preload="auto"></video>
+    <video class="intro-video ready" id="introVideo" src="media/intro.mp4?b=202611272255" poster="media/start.jpg?b=202611272255" autoplay muted playsinline webkit-playsinline preload="auto"></video>
     <div class="intro-scrim"></div>
     <div class="intro-top">
       <span class="brand-city">KOZAK STUDIO · DEMO</span>
-      <button class="icon-pill lang-pill" id="introLangBtn" type="button">RU</button>
+      <div class="top-actions">
+        <button class="icon-pill" id="replayIntroBtn" type="button" hidden aria-label="Воспроизвести видео">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </button>
+        <button class="icon-pill lang-pill" id="introLangBtn" type="button">RU</button>
+      </div>
     </div>
     <div class="intro-emblem">
       <svg class="intro-silhouette" viewBox="0 0 120 164" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -1095,6 +1128,70 @@ button:focus-visible, input:focus-visible {
     </div>
   </div>
 </div>
+
+<!-- Synchronous video boot so mobile browsers start playback immediately without waiting for Three.js CDN -->
+<script>
+(() => {
+  const introEl = document.getElementById("introScreen");
+  const vid = document.getElementById("introVideo");
+  const replayBtn = document.getElementById("replayIntroBtn");
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!vid) return;
+
+  vid.muted = true;
+  vid.defaultMuted = true;
+  vid.playsInline = true;
+  vid.setAttribute("muted", "");
+  vid.setAttribute("playsinline", "");
+  vid.setAttribute("webkit-playsinline", "");
+
+  const tryPlay = (fromZero) => {
+    if (reduced) return;
+    if (fromZero) {
+      try { vid.currentTime = 0; } catch (e) {}
+    }
+    const p = vid.play();
+    if (p && p.then) {
+      p.then(() => { if (replayBtn) replayBtn.hidden = true; })
+       .catch(() => { if (replayBtn) replayBtn.hidden = false; });
+    }
+  };
+
+  window.__playIntroVideo = tryPlay;
+
+  if (vid.readyState >= 2) tryPlay(false);
+  else {
+    vid.addEventListener("loadeddata", () => tryPlay(false), { once: true });
+    vid.addEventListener("canplay", () => tryPlay(false), { once: true });
+  }
+
+  vid.addEventListener("ended", () => {
+    try {
+      if (vid.duration) vid.currentTime = vid.duration - 0.05;
+      vid.pause();
+    } catch (e) {}
+    if (replayBtn) replayBtn.hidden = false;
+  });
+
+  vid.addEventListener("error", () => {
+    introEl.classList.remove("has-media");
+    vid.hidden = true;
+  });
+
+  if (replayBtn) {
+    replayBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      tryPlay(true);
+    });
+  }
+
+  // Fallback for iOS Low Power Mode / strict mobile browsers: first tap on background plays video
+  introEl.addEventListener("click", (e) => {
+    if (e.target.closest("button")) return;
+    if (vid.paused) tryPlay(vid.ended);
+  });
+})();
+</script>
 
 <script type="module">
 import * as THREE from "three";
@@ -1924,32 +2021,28 @@ document.getElementById("initialsInput").addEventListener("input", (e) => {
   redrawLabelTexture();
 });
 
-// Intro video (plays automatically, freezes cleanly on final frame)
+// Intro navigation (enter & return to start screen)
 const introScreenEl = document.getElementById("introScreen");
 const introVideo = document.getElementById("introVideo");
-introVideo.addEventListener("canplay", () => {
-  introScreenEl.classList.add("has-media");
-  introVideo.classList.add("ready");
-  if (!reduceMotion) introVideo.play().catch(() => {});
-}, { once: true });
-introVideo.addEventListener("ended", () => {
-  try {
-    if (introVideo.duration) introVideo.currentTime = introVideo.duration - 0.05;
-    introVideo.pause();
-  } catch (e) {}
-});
-introVideo.addEventListener("error", () => {
-  introScreenEl.classList.remove("has-media");
-  introVideo.hidden = true;
-});
+
+function openIntroScreen() {
+  playSfx("note");
+  haptic("light");
+  introScreenEl.hidden = false;
+  introScreenEl.classList.remove("leaving");
+  if (window.__playIntroVideo) window.__playIntroVideo(true);
+}
+
+document.getElementById("backToIntroBtn").addEventListener("click", openIntroScreen);
+document.getElementById("brandHomeBtn").addEventListener("click", openIntroScreen);
 
 document.getElementById("enterBtn").addEventListener("click", () => {
   unlockAudio();
   playSfx("cap");
   haptic("medium");
-  const intro = document.getElementById("introScreen");
-  intro.classList.add("leaving");
-  setTimeout(() => { intro.hidden = true; }, 220);
+  try { introVideo && introVideo.pause(); } catch (e) {}
+  introScreenEl.classList.add("leaving");
+  setTimeout(() => { introScreenEl.hidden = true; }, 220);
 });
 
 // Order confirmation sheet
