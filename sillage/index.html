@@ -1,0 +1,2000 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0B0D10">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>SILLAGE — Ателье ароматов</title>
+<script>
+const BUILD = "202611272240";
+const LANG = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get("lang");
+    if (q === "ru" || q === "en") return q;
+  } catch (e) {}
+  return /^(ru|uk|be|kk)\b/i.test(navigator.language || "") ? "ru" : "en";
+})();
+</script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+:root {
+  --bg: #0B0D10;
+  --surface: #13161C;
+  --surface-hi: #1B1F28;
+  --line: rgba(242, 237, 228, 0.11);
+  --line-strong: rgba(201, 164, 106, 0.42);
+  --paper: #F2EDE4;
+  --muted: #9A9489;
+  --dim: #666159;
+  --brass: #C9A46A;
+  --brass-ink: #0D0F12;
+  --elixir: #C8823A;
+  --f-display: "Cormorant Garamond", Georgia, serif;
+  --f-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --st: max(env(safe-area-inset-top, 0px), calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)));
+  --sb: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
+  --ease-spring: cubic-bezier(0.2, 0, 0, 1);
+  color-scheme: dark;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  height: 100%;
+  background: #060709;
+  color: var(--paper);
+  font-family: var(--f-body);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+
+button {
+  cursor: pointer;
+  transition: transform 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, opacity 150ms ease-out;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+[hidden] { display: none !important; }
+
+/* Mobile-first app frame (centers smoothly on desktop preview) */
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  background: var(--bg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 600px) {
+  body {
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: radial-gradient(70% 60% at 50% 20%, #151923 0%, #050608 100%);
+  }
+  .app {
+    width: 404px;
+    height: min(868px, calc(100vh - 40px));
+    border-radius: 36px;
+    box-shadow: 0 0 0 1px rgba(242, 237, 228, 0.08), 0 0 0 10px #12141a, 0 36px 90px rgba(0, 0, 0, 0.75);
+  }
+}
+
+/* ---------- HEADER ---------- */
+.topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 12;
+  padding: calc(var(--st) + 12px) 16px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.topbar > * { pointer-events: auto; }
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.brand-mark {
+  font-family: var(--f-display);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--paper);
+}
+
+.brand-city {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-pill {
+  height: 34px;
+  min-width: 34px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(19, 22, 28, 0.72);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--paper);
+}
+
+.icon-pill[aria-pressed="false"] {
+  color: var(--muted);
+}
+
+.lang-pill {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  padding: 0 11px;
+}
+
+/* ---------- 3D STAGE (TOP HALF) ---------- */
+.stage-wrap {
+  position: relative;
+  flex: 1 1 50%;
+  min-height: 290px;
+  overflow: hidden;
+  background:
+    radial-gradient(64% 58% at 50% 48%, color-mix(in srgb, var(--elixir) 22%, transparent) 0%, transparent 72%),
+    radial-gradient(90% 80% at 50% 100%, #141720 0%, var(--bg) 75%);
+  transition: background 450ms ease-out;
+  touch-action: none;
+  cursor: grab;
+}
+
+.stage-wrap:active { cursor: grabbing; }
+
+#glCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.stage-loader {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  pointer-events: none;
+  transition: opacity 300ms ease-out;
+}
+
+.stage-loader.hidden { opacity: 0; }
+
+.ring-spin {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(201, 164, 106, 0.22);
+  border-top-color: var(--brass);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Floating tactile controls beside the 3D bottle */
+.stage-dock {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  z-index: 8;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.stage-dock > * { pointer-events: auto; }
+
+.orbit-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(11, 13, 16, 0.56);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: opacity 300ms ease-out;
+}
+
+.orbit-hint.faded { opacity: 0.45; }
+
+.bottle-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.stage-btn {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: rgba(19, 22, 28, 0.78);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--paper);
+}
+
+.stage-btn.is-active {
+  border-color: var(--line-strong);
+  background: rgba(201, 164, 106, 0.16);
+  color: var(--brass);
+}
+
+.stage-btn.primary-action {
+  background: var(--brass);
+  border-color: var(--brass);
+  color: var(--brass-ink);
+}
+
+/* Mist flash indicator */
+.scent-toast {
+  position: absolute;
+  top: calc(var(--st) + 58px);
+  left: 50%;
+  transform: translate(-50%, -8px);
+  z-index: 10;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(19, 22, 28, 0.86);
+  border: 1px solid var(--line-strong);
+  color: var(--paper);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out, transform 250ms var(--ease-spring);
+}
+
+.scent-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- WORKBENCH DRAWER (BOTTOM HALF) ---------- */
+.drawer {
+  position: relative;
+  z-index: 10;
+  flex: 0 0 auto;
+  height: 48%;
+  min-height: 310px;
+  max-height: 430px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-radius: 24px 24px 0 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(var(--sb) + 10px);
+}
+
+/* Segmented navigation with sliding indicator */
+.tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 10px 16px 8px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.tab-indicator {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  height: calc(100% - 6px);
+  border-radius: 11px;
+  background: var(--surface-hi);
+  border: 1px solid rgba(242, 237, 228, 0.12);
+  transition: transform 320ms var(--ease-spring);
+  pointer-events: none;
+}
+
+.tab-btn {
+  position: relative;
+  z-index: 1;
+  height: 34px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.tab-btn[aria-selected="true"] {
+  color: var(--paper);
+}
+
+.tab-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 2px 16px 8px;
+  scrollbar-width: none;
+}
+
+.tab-body::-webkit-scrollbar { display: none; }
+
+.panel {
+  display: none;
+}
+
+.panel.active {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Pyramid groups */
+.tier-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tier-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 11.5px;
+}
+
+.tier-title {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.tier-picked {
+  color: var(--brass);
+  font-weight: 600;
+}
+
+.note-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.note-chip {
+  padding: 7px 9px;
+  border-radius: 11px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.note-chip .n-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--paper);
+  line-height: 1.2;
+}
+
+.note-chip .n-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.note-chip[aria-pressed="true"] {
+  background: rgba(201, 164, 106, 0.12);
+  border-color: var(--brass);
+}
+
+.note-chip[aria-pressed="true"] .n-name {
+  color: var(--brass);
+}
+
+/* Olfactory profile bars */
+.profile-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.meter-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.meter-top strong {
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.meter-track {
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(242, 237, 228, 0.08);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 50%;
+  border-radius: 99px;
+  background: var(--brass);
+  transition: width 320ms var(--ease-spring);
+}
+
+/* Flacon tab */
+.opt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.opt-card {
+  padding: 10px 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.opt-card[aria-pressed="true"] {
+  border-color: var(--brass);
+  background: rgba(201, 164, 106, 0.12);
+}
+
+.opt-card .o-main {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--paper);
+}
+
+.opt-card .o-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.swatch-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  margin-bottom: 2px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 94px;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field label {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.field input {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--paper);
+  transition: border-color 150ms ease-out;
+}
+
+.field input:focus {
+  border-color: var(--brass);
+}
+
+/* Order / Dossier tab */
+.dossier {
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dossier-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dossier-title {
+  font-family: var(--f-display);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--paper);
+  line-height: 1.05;
+}
+
+.dossier-code {
+  font-size: 11px;
+  color: var(--brass);
+  font-weight: 600;
+}
+
+.dossier-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+
+.d-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+}
+
+.d-row span { color: var(--muted); }
+.d-row strong { color: var(--paper); font-weight: 600; text-align: right; }
+
+.cta-bar {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.price-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.price-col small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.price-col strong {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--paper);
+  letter-spacing: -0.01em;
+}
+
+.cta-primary {
+  flex: 1;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--brass);
+  color: var(--brass-ink);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* ---------- INTRO SCREEN (OPTIONAL FLOW VIDEO + PROCEDURAL FALLBACK) ---------- */
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background:
+    radial-gradient(72% 48% at 50% 34%, rgba(201, 164, 106, 0.20) 0%, transparent 68%),
+    linear-gradient(180deg, #0D1015 0%, #07080B 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(var(--st) + 22px) 24px calc(var(--sb) + 28px);
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+
+.intro.leaving {
+  opacity: 0;
+  transform: scale(0.985);
+  pointer-events: none;
+}
+
+.intro-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 450ms ease-out;
+}
+
+.intro-video.ready { opacity: 1; }
+
+.intro-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 10, 14, 0.45) 0%, rgba(8, 10, 14, 0.05) 38%, rgba(8, 10, 14, 0.35) 64%, rgba(8, 10, 14, 0.94) 100%);
+  pointer-events: none;
+}
+
+.intro-top, .intro-bottom {
+  position: relative;
+  z-index: 2;
+}
+
+.intro-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.intro-emblem {
+  position: relative;
+  z-index: 2;
+  margin: auto 0 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.intro.has-media .intro-silhouette {
+  display: none;
+}
+
+.intro.has-media .intro-emblem {
+  margin: auto 0 14px;
+}
+
+.intro.has-media .intro-title {
+  font-size: 40px;
+}
+
+.intro-silhouette {
+  width: 118px;
+  height: 158px;
+  margin-bottom: 10px;
+  opacity: 0.92;
+}
+
+.intro-title {
+  font-family: var(--f-display);
+  font-size: 52px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  color: var(--paper);
+  padding-left: 0.18em;
+}
+
+.intro-sub {
+  font-family: var(--f-display);
+  font-style: italic;
+  font-size: 20px;
+  color: var(--brass);
+}
+
+.intro-copy {
+  max-width: 280px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.intro-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.enter-btn {
+  width: 100%;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--paper);
+  color: #0B0D10;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sound-note {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* ---------- CONFIRMATION SHEET ---------- */
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(5, 6, 9, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: flex-end;
+  padding: 16px 16px calc(var(--sb) + 16px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+
+.sheet-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sheet {
+  width: 100%;
+  background: #14171F;
+  border: 1px solid var(--line-strong);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transform: translateY(16px) scale(0.98);
+  transition: transform 280ms var(--ease-spring);
+}
+
+.sheet-backdrop.open .sheet {
+  transform: translateY(0) scale(1);
+}
+
+.sheet h3 {
+  font-family: var(--f-display);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--paper);
+}
+
+.sheet p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.recipe-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--paper);
+  white-space: pre-line;
+}
+
+.sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.btn-ghost {
+  height: 44px;
+  border-radius: 13px;
+  background: var(--surface-hi);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro, .sheet, .tab-indicator, .meter-fill, .scent-toast {
+    transition: opacity 150ms ease-out;
+  }
+  .ring-spin { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">SILLAGE</span>
+      <span class="brand-city" data-i18n="city">Грасс · Ателье</span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-pill" id="soundBtn" type="button" aria-pressed="true" aria-label="Звук">
+        <svg id="icoSoundOn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="icoSoundOff" hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      </button>
+      <button class="icon-pill lang-pill" id="langBtn" type="button" aria-label="Сменить язык">RU</button>
+    </div>
+  </header>
+
+  <!-- INTERACTIVE 3D FLACON STAGE -->
+  <section class="stage-wrap" id="stageWrap" aria-label="3D-флакон SILLAGE">
+    <canvas id="glCanvas"></canvas>
+    <div class="stage-loader" id="stageLoader">
+      <span class="ring-spin"></span>
+      <span data-i18n="loading3d">Загружаем флакон…</span>
+    </div>
+    <div class="scent-toast" id="scentToast" role="status" aria-live="polite"></div>
+
+    <div class="stage-dock">
+      <div class="orbit-hint" id="orbitHint">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9"/><polyline points="17 3 21 3 21 7"/></svg>
+        <span data-i18n="rotateHint">Крутите 3D</span>
+      </div>
+      <div class="bottle-controls">
+        <button class="stage-btn" id="capBtn" type="button" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="7" rx="1.5"/><path d="M9 10v4h6v-4"/><rect x="5" y="14" width="14" height="7" rx="2"/></svg>
+          <span id="capBtnLabel" data-i18n="openCap">Крышка</span>
+        </button>
+        <button class="stage-btn primary-action" id="sprayBtn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h4"/><path d="M12 6l4-2"/><path d="M12 12l6-1"/><path d="M12 18l4 2"/></svg>
+          <span data-i18n="spray">Распылить</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORKBENCH DRAWER -->
+  <section class="drawer" aria-label="Конструктор аромата">
+    <div class="tabs" role="tablist">
+      <span class="tab-indicator" id="tabIndicator"></span>
+      <button class="tab-btn" role="tab" data-tab="0" aria-selected="true" data-i18n="tabNotes">Пирамида</button>
+      <button class="tab-btn" role="tab" data-tab="1" aria-selected="false" data-i18n="tabFlacon">Флакон</button>
+      <button class="tab-btn" role="tab" data-tab="2" aria-selected="false" data-i18n="tabOrder">Заказ</button>
+    </div>
+
+    <div class="tab-body">
+      <!-- PANEL 0: PYRAMID NOTES -->
+      <div class="panel active" id="panel-0" role="tabpanel">
+        <div class="tier-block">
+          <div class="tier-head">
+            <span class="tier-title" data-i18n="tierTop">Верхняя нота · первые 15 минут</span>
+            <span class="tier-picked" id="pickedTop">Бергамот</span>
+          </div>
+          <div class="note-row" id="rowTop"></div>
+        </div>
+
+        <div class="tier-block">
+          <div class="tier-head">
+            <span class="tier-title" data-i18n="tierHeart">Сердце · характер шлейфа</span>
+            <span class="tier-picked" id="pickedHeart">Чёрный инжир</span>
+          </div>
+          <div class="note-row" id="rowHeart"></div>
+        </div>
+
+        <div class="tier-block">
+          <div class="tier-head">
+            <span class="tier-title" data-i18n="tierBase">База · 12 часов на коже</span>
+            <span class="tier-picked" id="pickedBase">Копчёный уд</span>
+          </div>
+          <div class="note-row" id="rowBase"></div>
+        </div>
+
+        <div class="profile-strip">
+          <div class="meter">
+            <div class="meter-top"><span data-i18n="mFresh">Свежесть</span><strong id="valFresh">68%</strong></div>
+            <div class="meter-track"><div class="meter-fill" id="barFresh"></div></div>
+          </div>
+          <div class="meter">
+            <div class="meter-top"><span data-i18n="mDepth">Глубина</span><strong id="valDepth">84%</strong></div>
+            <div class="meter-track"><div class="meter-fill" id="barDepth"></div></div>
+          </div>
+          <div class="meter">
+            <div class="meter-top"><span data-i18n="mSillage">Шлейф</span><strong id="valSillage">90%</strong></div>
+            <div class="meter-track"><div class="meter-fill" id="barSillage"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 1: FLACON CUSTOMIZATION -->
+      <div class="panel" id="panel-1" role="tabpanel">
+        <div class="tier-block">
+          <div class="tier-head">
+            <span class="tier-title" data-i18n="capFinish">Материал магнитной крышки</span>
+            <span class="tier-picked" id="pickedCap">Обсидиан</span>
+          </div>
+          <div class="opt-grid" id="capGrid"></div>
+        </div>
+
+        <div class="tier-block">
+          <div class="tier-head">
+            <span class="tier-title" data-i18n="volumeLbl">Объём · Extrait de Parfum 28%</span>
+            <span class="tier-picked" id="pickedVol">50 мл</span>
+          </div>
+          <div class="opt-grid" id="volGrid"></div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="scentNameInput" data-i18n="labelName">Название на этикетке</label>
+            <input id="scentNameInput" type="text" maxlength="18" value="NOCTURNE IV" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="initialsInput" data-i18n="labelInit">Инициалы</label>
+            <input id="initialsInput" type="text" maxlength="5" value="A.K." autocomplete="off">
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: DOSSIER & ORDER -->
+      <div class="panel" id="panel-2" role="tabpanel">
+        <div class="dossier">
+          <div class="dossier-head">
+            <span class="dossier-title" id="dosName">NOCTURNE IV</span>
+            <span class="dossier-code" id="dosCode">№ 28-401</span>
+          </div>
+          <div class="dossier-rows">
+            <div class="d-row"><span data-i18n="dPyramid">Пирамида</span><strong id="dosPyramid"></strong></div>
+            <div class="d-row"><span data-i18n="dFlacon">Флакон</span><strong id="dosFlacon"></strong></div>
+            <div class="d-row"><span data-i18n="dEngrave">Гравировка</span><strong id="dosEngrave"></strong></div>
+            <div class="d-row"><span data-i18n="dConc">Концентрация</span><strong>Extrait 28%</strong></div>
+          </div>
+        </div>
+
+        <div class="cta-bar">
+          <div class="price-col">
+            <small data-i18n="totalLbl">Авторский флакон</small>
+            <strong id="totalPrice">18 900 ₽</strong>
+          </div>
+          <button class="cta-primary" id="orderBtn" type="button">
+            <span data-i18n="orderCta">Собрать заказ</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTRO SCREEN -->
+  <div class="intro has-media" id="introScreen">
+    <video class="intro-video ready" id="introVideo" src="media/intro.mp4?b=202611272240" poster="media/start.jpg?b=202611272240" autoplay muted playsinline preload="auto"></video>
+    <div class="intro-scrim"></div>
+    <div class="intro-top">
+      <span class="brand-city">KOZAK STUDIO · DEMO</span>
+      <button class="icon-pill lang-pill" id="introLangBtn" type="button">RU</button>
+    </div>
+    <div class="intro-emblem">
+      <svg class="intro-silhouette" viewBox="0 0 120 164" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="44" y="8" width="32" height="28" rx="3" stroke="#C9A46A" stroke-width="1.3"/>
+        <line x1="50" y1="8" x2="50" y2="36" stroke="#C9A46A" stroke-opacity="0.35"/>
+        <line x1="56" y1="8" x2="56" y2="36" stroke="#C9A46A" stroke-opacity="0.35"/>
+        <line x1="64" y1="8" x2="64" y2="36" stroke="#C9A46A" stroke-opacity="0.35"/>
+        <line x1="70" y1="8" x2="70" y2="36" stroke="#C9A46A" stroke-opacity="0.35"/>
+        <rect x="49" y="36" width="22" height="12" stroke="#C9A46A" stroke-width="1.2"/>
+        <rect x="16" y="48" width="88" height="106" rx="14" stroke="#F2EDE4" stroke-opacity="0.55" stroke-width="1.3"/>
+        <rect x="25" y="64" width="70" height="72" rx="8" fill="#C9A46A" fill-opacity="0.12" stroke="#C9A46A" stroke-opacity="0.45"/>
+        <rect x="36" y="76" width="48" height="48" rx="2" stroke="#F2EDE4" stroke-opacity="0.65" stroke-width="1"/>
+        <line x1="45" y1="94" x2="75" y2="94" stroke="#F2EDE4" stroke-opacity="0.7"/>
+        <line x1="50" y1="104" x2="70" y2="104" stroke="#C9A46A" stroke-opacity="0.8"/>
+      </svg>
+      <h1 class="intro-title">SILLAGE</h1>
+      <p class="intro-sub" data-i18n="introSub">Лаборатория личного аромата</p>
+      <p class="intro-copy" data-i18n="introCopy">Соберите собственную формулу в 3D, подпишите этикетку и услышьте шлейф.</p>
+    </div>
+    <div class="intro-bottom">
+      <button class="enter-btn" id="enterBtn" type="button">
+        <span data-i18n="enterCta">Войти в ателье</span>
+      </button>
+      <p class="sound-note" data-i18n="soundNote">Рекомендуем со звуком · ASMR-звуки флакона</p>
+    </div>
+  </div>
+
+  <!-- ORDER CONFIRMATION SHEET -->
+  <div class="sheet-backdrop" id="orderSheet" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <h3 id="sheetTitle" data-i18n="sheetTitle">Паспорт формулы готов</h3>
+      <p data-i18n="sheetDesc">В боевом приложении эта заявка уходит напрямую в чат ателье или в Google Таблицу без хранения личных данных.</p>
+      <div class="recipe-box" id="recipeText"></div>
+      <div class="sheet-actions">
+        <button class="btn-ghost" id="closeSheetBtn" type="button" data-i18n="close">Закрыть</button>
+        <button class="cta-primary" id="copyRecipeBtn" type="button" data-i18n="copyFormula">Скопировать</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+/* ---------- TELEGRAM WEBAPP INTEGRATION ---------- */
+const tg = window.Telegram && window.Telegram.WebApp;
+try {
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    tg.setHeaderColor && tg.setHeaderColor("#0B0D10");
+    tg.setBackgroundColor && tg.setBackgroundColor("#0B0D10");
+    tg.disableVerticalSwipes && tg.disableVerticalSwipes();
+  }
+} catch (e) {}
+
+const haptic = (kind = "light") => {
+  try {
+    if (!tg || !tg.HapticFeedback) return;
+    if (kind === "select") tg.HapticFeedback.selectionChanged();
+    else if (kind === "success") tg.HapticFeedback.notificationOccurred("success");
+    else tg.HapticFeedback.impactOccurred(kind);
+  } catch (e) {}
+};
+
+/* ---------- AUDIO ENGINE (ELEVENLABS SFX) ---------- */
+let soundEnabled = true;
+const sfxPaths = {
+  cap: "media/sfx-cap.mp3?b=" + BUILD,
+  spray: "media/sfx-spray.mp3?b=" + BUILD,
+  note: "media/sfx-note.mp3?b=" + BUILD
+};
+const audioPool = {};
+for (const [k, src] of Object.entries(sfxPaths)) {
+  const a = new Audio(src);
+  a.preload = "auto";
+  a.volume = k === "note" ? 0.65 : 0.85;
+  audioPool[k] = a;
+}
+
+function unlockAudio() {
+  Object.values(audioPool).forEach((a) => {
+    try {
+      const prev = a.volume;
+      a.volume = 0;
+      const p = a.play();
+      if (p && p.then) {
+        p.then(() => { a.pause(); a.currentTime = 0; a.volume = prev; }).catch(() => { a.volume = prev; });
+      } else {
+        a.volume = prev;
+      }
+    } catch (e) {}
+  });
+}
+
+function playSfx(name) {
+  if (!soundEnabled) return;
+  const base = audioPool[name];
+  if (!base) return;
+  try {
+    base.currentTime = 0;
+    base.play().catch(() => {});
+  } catch (e) {}
+}
+
+/* ---------- DATA & BILINGUAL COPY ---------- */
+let lang = LANG;
+
+const I18N = {
+  ru: {
+    city: "Грасс · Ателье",
+    loading3d: "Загружаем 3D-флакон…",
+    rotateHint: "Крутите 3D",
+    openCap: "Снять крышку",
+    closeCap: "Надеть крышку",
+    spray: "Распылить",
+    tabNotes: "Пирамида",
+    tabFlacon: "Флакон",
+    tabOrder: "Заказ",
+    tierTop: "Верхняя нота · первые 15 мин",
+    tierHeart: "Сердце · характер шлейфа",
+    tierBase: "База · 12 часов на коже",
+    mFresh: "Свежесть",
+    mDepth: "Глубина",
+    mSillage: "Шлейф",
+    capFinish: "Магнитная крышка",
+    volumeLbl: "Объём · Extrait de Parfum 28%",
+    labelName: "Название на этикетке",
+    labelInit: "Инициалы",
+    dPyramid: "Пирамида",
+    dFlacon: "Флакон",
+    dEngrave: "Гравировка",
+    dConc: "Концентрация",
+    totalLbl: "Авторский флакон",
+    orderCta: "Собрать заказ",
+    introSub: "Лаборатория личного аромата",
+    introCopy: "Соберите собственную формулу в 3D, подпишите этикетку и услышьте шлейф.",
+    enterCta: "Войти в ателье",
+    soundNote: "Рекомендуем со звуком · ASMR-звуки флакона",
+    sheetTitle: "Паспорт формулы готов",
+    sheetDesc: "В клиентской версии эта заявка сразу уходит в чат ателье или Google Таблицу без хранения персональных данных.",
+    close: "Закрыть",
+    copyFormula: "Скопировать",
+    copied: "Скопировано",
+    sprayMsg: (n) => `Шлейф «${n}» раскрыт`
+  },
+  en: {
+    city: "Grasse · Atelier",
+    loading3d: "Loading 3D flacon…",
+    rotateHint: "Drag to orbit",
+    openCap: "Lift cap",
+    closeCap: "Close cap",
+    spray: "Spray",
+    tabNotes: "Pyramid",
+    tabFlacon: "Flacon",
+    tabOrder: "Order",
+    tierTop: "Top note · first 15 min",
+    tierHeart: "Heart · signature core",
+    tierBase: "Base · 12-hour drydown",
+    mFresh: "Freshness",
+    mDepth: "Depth",
+    mSillage: "Sillage",
+    capFinish: "Magnetic cap finish",
+    volumeLbl: "Volume · Extrait de Parfum 28%",
+    labelName: "Label title",
+    labelInit: "Initials",
+    dPyramid: "Pyramid",
+    dFlacon: "Flacon",
+    dEngrave: "Engraving",
+    dConc: "Concentration",
+    totalLbl: "Bespoke flacon",
+    orderCta: "Commission",
+    introSub: "Bespoke fragrance atelier",
+    introCopy: "Compose your own 3D formula, engrave the cotton label and test the mist.",
+    enterCta: "Enter Atelier",
+    soundNote: "Best with sound · tactile flacon foley",
+    sheetTitle: "Formula Passport Ready",
+    sheetDesc: "In production this summary routes directly to the atelier Telegram chat or Google Sheet with zero PII stored.",
+    close: "Close",
+    copyFormula: "Copy formula",
+    copied: "Copied",
+    sprayMsg: (n) => `Mist released · ${n}`
+  }
+};
+
+const NOTES = {
+  top: [
+    { id: "bergamot", ru: "Бергамот", en: "Bergamot", subRu: "Калабрия", subEn: "Calabria", color: "#D6B254", fresh: 88, depth: 36, sillage: 58 },
+    { id: "salt", ru: "Морская соль", en: "Sea Salt", subRu: "Минерал", subEn: "Mineral", color: "#7CB1BA", fresh: 94, depth: 42, sillage: 64 },
+    { id: "pepper", ru: "Розовый перец", en: "Pink Pepper", subRu: "Специя", subEn: "Spiced", color: "#C86A5B", fresh: 62, depth: 68, sillage: 78 }
+  ],
+  heart: [
+    { id: "fig", ru: "Чёрный инжир", en: "Black Fig", subRu: "Нектар", subEn: "Nectar", color: "#8C587A", fresh: 52, depth: 76, sillage: 74 },
+    { id: "iris", ru: "Ирис паллида", en: "Iris Pallida", subRu: "Пудра", subEn: "Velvet", color: "#B8A5C8", fresh: 64, depth: 66, sillage: 72 },
+    { id: "rose", ru: "Дамасская роза", en: "Damask Rose", subRu: "Абсолют", subEn: "Absolute", color: "#BA5A68", fresh: 48, depth: 82, sillage: 86 }
+  ],
+  base: [
+    { id: "oud", ru: "Копчёный уд", en: "Smoked Oud", subRu: "Древесный", subEn: "Resinous", color: "#9C5B2C", fresh: 24, depth: 96, sillage: 95 },
+    { id: "amber", ru: "Тёплая амбра", en: "Warm Amber", subRu: "Лабданум", subEn: "Labdanum", color: "#C9853B", fresh: 34, depth: 88, sillage: 90 },
+    { id: "vetiver", ru: "Ветивер", en: "Vetiver", subRu: "Гаити", subEn: "Haiti", color: "#6E8558", fresh: 60, depth: 74, sillage: 76 }
+  ]
+};
+
+const CAPS = [
+  { id: "obsidian", ru: "Обсидиан", en: "Obsidian", swatch: "#15171D", color: 0x101217, metalness: 0.35, roughness: 0.22 },
+  { id: "brass", ru: "Латунь", en: "Brushed Brass", swatch: "#C9A46A", color: 0xc9a46a, metalness: 0.94, roughness: 0.24 },
+  { id: "walnut", ru: "Тёмный орех", en: "Smoked Walnut", swatch: "#4A3222", color: 0x3b2618, metalness: 0.08, roughness: 0.56 }
+];
+
+const VOLUMES = [
+  { id: "30", ml: 30, ru: "30 мл", en: "30 ml", subRu: "Дорожный", subEn: "Travel", rub: 12900, usd: 145 },
+  { id: "50", ml: 50, ru: "50 мл", en: "50 ml", subRu: "Ателье", subEn: "Atelier", rub: 18900, usd: 210 },
+  { id: "100", ml: 100, ru: "100 мл", en: "100 ml", subRu: "Коллекция", subEn: "Collector", rub: 27400, usd: 305 }
+];
+
+const state = {
+  top: "bergamot",
+  heart: "fig",
+  base: "amber",
+  cap: "obsidian",
+  volume: "50",
+  name: "NOCTURNE IV",
+  initials: "A.K.",
+  capOpen: false,
+  tab: 0
+};
+
+const getPicked = (tier) => NOTES[tier].find((n) => n.id === state[tier]);
+const getCap = () => CAPS.find((c) => c.id === state.cap);
+const getVol = () => VOLUMES.find((v) => v.id === state.volume);
+
+function computeElixirColor() {
+  const cTop = new THREE.Color(getPicked("top").color);
+  const cHeart = new THREE.Color(getPicked("heart").color);
+  const cBase = new THREE.Color(getPicked("base").color);
+  return cBase.clone().lerp(cHeart, 0.34).lerp(cTop, 0.26);
+}
+
+function computeFormulaCode() {
+  const t = NOTES.top.findIndex((n) => n.id === state.top) + 1;
+  const h = NOTES.heart.findIndex((n) => n.id === state.heart) + 1;
+  const b = NOTES.base.findIndex((n) => n.id === state.base) + 1;
+  return `№ 28-${t}${h}${b}`;
+}
+
+/* ---------- DYNAMIC COTTON LABEL CANVAS TEXTURE ---------- */
+const labelCanvas = document.createElement("canvas");
+labelCanvas.width = 768;
+labelCanvas.height = 880;
+const lctx = labelCanvas.getContext("2d");
+const labelTex = new THREE.CanvasTexture(labelCanvas);
+labelTex.flipY = false;
+labelTex.colorSpace = THREE.SRGBColorSpace;
+labelTex.anisotropy = 8;
+
+function redrawLabelTexture() {
+  const w = labelCanvas.width;
+  const h = labelCanvas.height;
+
+  // Warm archival cotton paper ground (tuned so studio key light never clips to pure white)
+  lctx.fillStyle = "#E6DEC9";
+  lctx.fillRect(0, 0, w, h);
+
+  // Subtle paper fiber speckles
+  lctx.fillStyle = "rgba(92, 78, 58, 0.06)";
+  for (let i = 0; i < 480; i++) {
+    const px = (i * 197) % w;
+    const py = (i * 313) % h;
+    lctx.fillRect(px, py, 2, 2);
+  }
+
+  // Architectural hairline double border
+  lctx.strokeStyle = "#121214";
+  lctx.lineWidth = 4;
+  lctx.strokeRect(34, 34, w - 68, h - 68);
+  lctx.strokeStyle = "#8C6932";
+  lctx.lineWidth = 2;
+  lctx.strokeRect(48, 48, w - 96, h - 96);
+
+  // Maison header
+  lctx.fillStyle = "#121214";
+  lctx.textAlign = "center";
+  lctx.font = '700 30px "Manrope", sans-serif';
+  lctx.fillText("MAISON SILLAGE", w / 2, 130);
+
+  lctx.fillStyle = "#4B453C";
+  lctx.font = '600 21px "Manrope", sans-serif';
+  lctx.fillText("GRASSE · ATELIER", w / 2, 166);
+
+  // Brass rule
+  lctx.strokeStyle = "#8C6932";
+  lctx.lineWidth = 2.5;
+  lctx.beginPath();
+  lctx.moveTo(w / 2 - 78, 206);
+  lctx.lineTo(w / 2 + 78, 206);
+  lctx.stroke();
+
+  // Custom Fragrance Title
+  const title = (state.name || "SILLAGE").trim().toUpperCase();
+  lctx.fillStyle = "#0E0E10";
+  const fontSize = title.length > 13 ? 58 : 74;
+  lctx.font = `600 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
+  lctx.fillText(title, w / 2, 344);
+
+  // Concentration italic subtitle
+  lctx.fillStyle = "#6F5122";
+  lctx.font = 'italic 600 34px "Cormorant Garamond", Georgia, serif';
+  lctx.fillText("Extrait de Parfum · 28%", w / 2, 404);
+
+  // Selected Notes
+  const topN = getPicked("top")[lang];
+  const heartN = getPicked("heart")[lang];
+  const baseN = getPicked("base")[lang];
+  lctx.fillStyle = "#1F1D1A";
+  lctx.font = '600 26px "Manrope", sans-serif';
+  lctx.fillText(topN, w / 2, 506);
+  lctx.fillText(heartN, w / 2, 548);
+  lctx.fillText(baseN, w / 2, 590);
+
+  // Bottom divider
+  lctx.strokeStyle = "rgba(18, 18, 20, 0.32)";
+  lctx.lineWidth = 2;
+  lctx.beginPath();
+  lctx.moveTo(92, 650);
+  lctx.lineTo(w - 92, 650);
+  lctx.stroke();
+
+  // Formula & Personalized Engraving
+  const init = (state.initials || "—").trim().toUpperCase();
+  lctx.fillStyle = "#121214";
+  lctx.font = '700 28px "Manrope", sans-serif';
+  lctx.fillText(`POUR  ${init}`, w / 2, 716);
+
+  lctx.fillStyle = "#4B453C";
+  lctx.font = '600 22px "Manrope", sans-serif';
+  lctx.fillText(`${computeFormulaCode()}   ·   ${getVol().ml} ML`, w / 2, 774);
+
+  labelTex.needsUpdate = true;
+}
+
+/* ---------- THREE.JS 3D SCENE (BLENDER GLB) ---------- */
+const stageWrap = document.getElementById("stageWrap");
+const canvas = document.getElementById("glCanvas");
+const stageLoader = document.getElementById("stageLoader");
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = envTex;
+
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 40);
+camera.position.set(0, 0.04, 5.45);
+
+// Atelier dramatic studio lighting (angled to prevent specular washout on cotton label)
+const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.55);
+keyLight.position.set(3.8, 3.6, 2.4);
+scene.add(keyLight);
+
+const rimLight = new THREE.DirectionalLight(0xd9e8ff, 2.35);
+rimLight.position.set(-3.4, 2.2, -3.5);
+scene.add(rimLight);
+
+const elixirLight = new THREE.PointLight(0xc8823a, 2.4, 6);
+elixirLight.position.set(0, -0.35, 1.5);
+scene.add(elixirLight);
+
+// Root group for orbiting & breathing
+const bottlePivot = new THREE.Group();
+scene.add(bottlePivot);
+
+// Ground subtle reflection disc
+const shadowCanvas = document.createElement("canvas");
+shadowCanvas.width = 256;
+shadowCanvas.height = 256;
+const sctx = shadowCanvas.getContext("2d");
+const grad = sctx.createRadialGradient(128, 128, 12, 128, 128, 120);
+grad.addColorStop(0, "rgba(0,0,0,0.68)");
+grad.addColorStop(0.55, "rgba(0,0,0,0.22)");
+grad.addColorStop(1, "rgba(0,0,0,0)");
+sctx.fillStyle = grad;
+sctx.fillRect(0, 0, 256, 256);
+const shadowMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false });
+const shadowDisc = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.5), shadowMat);
+shadowDisc.rotation.x = -Math.PI / 2;
+shadowDisc.position.y = -0.96;
+bottlePivot.add(shadowDisc);
+
+// Named references from Blender GLB
+let capMesh = null;
+let capBaseY = 0;
+let liquidMat = null;
+let capMat = null;
+const targetElixirColor = computeElixirColor();
+const currentElixirColor = targetElixirColor.clone();
+
+// Volumetric Mist Particle System
+const MIST_COUNT = 78;
+const mistPositions = new Float32Array(MIST_COUNT * 3);
+const mistAlphas = new Float32Array(MIST_COUNT);
+const mistVel = [];
+const mistLife = new Float32Array(MIST_COUNT);
+
+for (let i = 0; i < MIST_COUNT; i++) {
+  mistPositions[i * 3 + 1] = -99;
+  mistVel.push(new THREE.Vector3());
+  mistLife[i] = 0;
+}
+
+const mistDotCanvas = document.createElement("canvas");
+mistDotCanvas.width = 64;
+mistDotCanvas.height = 64;
+const mctx = mistDotCanvas.getContext("2d");
+const mgrad = mctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+mgrad.addColorStop(0, "rgba(255, 246, 232, 0.95)");
+mgrad.addColorStop(0.45, "rgba(235, 206, 158, 0.42)");
+mgrad.addColorStop(1, "rgba(201, 164, 106, 0)");
+mctx.fillStyle = mgrad;
+mctx.fillRect(0, 0, 64, 64);
+
+const mistGeo = new THREE.BufferGeometry();
+mistGeo.setAttribute("position", new THREE.BufferAttribute(mistPositions, 3));
+const mistMat = new THREE.PointsMaterial({
+  size: 0.24,
+  map: new THREE.CanvasTexture(mistDotCanvas),
+  transparent: true,
+  opacity: 0.72,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  color: 0xf7e6ca
+});
+const mistPoints = new THREE.Points(mistGeo, mistMat);
+bottlePivot.add(mistPoints);
+
+function triggerMistBurst() {
+  const col = computeElixirColor().lerp(new THREE.Color(0xfff4e2), 0.65);
+  mistMat.color.copy(col);
+  for (let i = 0; i < MIST_COUNT; i++) {
+    mistPositions[i * 3] = (Math.random() - 0.5) * 0.04;
+    mistPositions[i * 3 + 1] = 0.61 + (Math.random() - 0.5) * 0.03;
+    mistPositions[i * 3 + 2] = 0.14;
+    const spreadX = (Math.random() - 0.5) * 0.85;
+    const spreadY = 0.28 + Math.random() * 0.68;
+    const forwardZ = 0.9 + Math.random() * 1.15;
+    mistVel[i].set(spreadX, spreadY, forwardZ);
+    mistLife[i] = 0.65 + Math.random() * 0.75;
+  }
+  mistGeo.attributes.position.needsUpdate = true;
+}
+
+// Load Blender-exported GLB
+const loader = new GLTFLoader();
+loader.load(
+  "media/bottle.glb?b=" + BUILD,
+  (gltf) => {
+    const root = gltf.scene;
+    root.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const n = obj.name;
+      if (n === "BottleGlass" || n === "GlassNeck") {
+        obj.material = new THREE.MeshPhysicalMaterial({
+          color: 0xf7f9fb,
+          roughness: 0.055,
+          metalness: 0.0,
+          transmission: 0.92,
+          ior: 1.52,
+          thickness: 0.52,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
+          envMapIntensity: 1.45,
+          attenuationColor: new THREE.Color(0xeef2f5),
+          attenuationDistance: 2.4,
+          transparent: true,
+          opacity: 1
+        });
+        obj.renderOrder = 3;
+      } else if (n === "Liquid") {
+        liquidMat = new THREE.MeshPhysicalMaterial({
+          color: currentElixirColor,
+          roughness: 0.12,
+          metalness: 0.02,
+          transmission: 0.28,
+          thickness: 0.9,
+          ior: 1.38,
+          envMapIntensity: 1.2,
+          emissive: currentElixirColor.clone().multiplyScalar(0.14)
+        });
+        obj.material = liquidMat;
+        obj.renderOrder = 1;
+      } else if (n === "DipTube") {
+        obj.material = new THREE.MeshPhysicalMaterial({
+          color: 0xffffff,
+          roughness: 0.18,
+          transmission: 0.65,
+          transparent: true,
+          opacity: 0.42
+        });
+        obj.renderOrder = 2;
+      } else if (n === "Collar" || n === "Nozzle") {
+        obj.material = new THREE.MeshStandardMaterial({
+          color: 0xd4b073,
+          metalness: 0.95,
+          roughness: 0.22,
+          envMapIntensity: 1.35
+        });
+      } else if (n === "Cap") {
+        const capSpec = getCap();
+        capMat = new THREE.MeshStandardMaterial({
+          color: capSpec.color,
+          metalness: capSpec.metalness,
+          roughness: capSpec.roughness,
+          envMapIntensity: 1.25
+        });
+        obj.material = capMat;
+        capMesh = obj;
+        capBaseY = obj.position.y;
+      } else if (n === "Label") {
+        redrawLabelTexture();
+        obj.material = new THREE.MeshStandardMaterial({
+          map: labelTex,
+          roughness: 0.96,
+          metalness: 0.0,
+          envMapIntensity: 0.12
+        });
+        obj.renderOrder = 4;
+      }
+    });
+
+    bottlePivot.add(root);
+    stageLoader.classList.add("hidden");
+  },
+  undefined,
+  () => {
+    stageLoader.textContent = lang === "ru" ? "Откройте через локальный сервер для WebGL" : "Serve over HTTP to preview 3D bottle";
+  }
+);
+
+/* ---------- TOUCH / POINTER ORBIT ---------- */
+let rotY = -0.32;
+let targetRotY = -0.32;
+let rotX = 0.08;
+let targetRotX = 0.08;
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+let userInteracted = false;
+const orbitHint = document.getElementById("orbitHint");
+
+stageWrap.addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button")) return;
+  dragging = true;
+  userInteracted = true;
+  orbitHint.classList.add("faded");
+  lastX = e.clientX;
+  lastY = e.clientY;
+  stageWrap.setPointerCapture(e.pointerId);
+});
+
+stageWrap.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  targetRotY += dx * 0.011;
+  targetRotX = Math.max(-0.34, Math.min(0.42, targetRotX + dy * 0.007));
+});
+
+const endDrag = () => { dragging = false; };
+stageWrap.addEventListener("pointerup", endDrag);
+stageWrap.addEventListener("pointercancel", endDrag);
+
+function resize() {
+  const r = stageWrap.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stageWrap);
+resize();
+
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let prevT = performance.now();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - prevT) / 1000);
+  prevT = now;
+
+  if (!dragging && !reduceMotion) {
+    targetRotY += (userInteracted ? 0.08 : 0.22) * dt;
+  }
+
+  const damp = 1 - Math.exp(-8.5 * dt);
+  rotY += (targetRotY - rotY) * damp;
+  rotX += (targetRotX - rotX) * damp;
+  bottlePivot.rotation.y = rotY;
+  bottlePivot.rotation.x = rotX;
+  bottlePivot.position.y = 0.06 + (reduceMotion ? 0 : Math.sin(now * 0.0014) * 0.02);
+
+  // Magnetic cap animation
+  if (capMesh) {
+    const goalY = capBaseY + (state.capOpen ? 0.42 : 0);
+    const goalTilt = state.capOpen ? -0.10 : 0;
+    const capDamp = 1 - Math.exp(-9.5 * dt);
+    capMesh.position.y += (goalY - capMesh.position.y) * capDamp;
+    capMesh.rotation.z += (goalTilt - capMesh.rotation.z) * capDamp;
+  }
+
+  // Smooth liquid color & ambient tint morph
+  currentElixirColor.lerp(targetElixirColor, 1 - Math.exp(-5 * dt));
+  if (liquidMat) {
+    liquidMat.color.copy(currentElixirColor);
+    liquidMat.emissive.copy(currentElixirColor).multiplyScalar(0.14);
+  }
+  elixirLight.color.copy(currentElixirColor);
+
+  // Update mist particles
+  let anyMist = false;
+  for (let i = 0; i < MIST_COUNT; i++) {
+    if (mistLife[i] > 0) {
+      anyMist = true;
+      mistLife[i] -= dt;
+      mistVel[i].multiplyScalar(Math.pow(0.24, dt));
+      mistVel[i].y += 0.16 * dt;
+      mistPositions[i * 3] += mistVel[i].x * dt;
+      mistPositions[i * 3 + 1] += mistVel[i].y * dt;
+      mistPositions[i * 3 + 2] += mistVel[i].z * dt;
+      if (mistLife[i] <= 0) mistPositions[i * 3 + 1] = -99;
+    }
+  }
+  if (anyMist) mistGeo.attributes.position.needsUpdate = true;
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+
+/* ---------- UI RENDERING & INTERACTIONS ---------- */
+function applyLanguage() {
+  const T = I18N[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const k = el.dataset.i18n;
+    if (typeof T[k] === "string") el.textContent = T[k];
+  });
+  document.getElementById("langBtn").textContent = lang.toUpperCase();
+  document.getElementById("introLangBtn").textContent = lang.toUpperCase();
+  document.getElementById("capBtnLabel").textContent = state.capOpen ? T.closeCap : T.openCap;
+  renderNotes();
+  renderFlaconOpts();
+  updateSummaries();
+  redrawLabelTexture();
+}
+
+function renderNotes() {
+  const tiers = [
+    ["top", "rowTop", "pickedTop"],
+    ["heart", "rowHeart", "pickedHeart"],
+    ["base", "rowBase", "pickedBase"]
+  ];
+  tiers.forEach(([tier, rowId, pickedId]) => {
+    const row = document.getElementById(rowId);
+    row.innerHTML = "";
+    NOTES[tier].forEach((n) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "note-chip";
+      btn.setAttribute("aria-pressed", String(state[tier] === n.id));
+      btn.innerHTML = `<span class="n-name">${n[lang]}</span><span class="n-sub">${lang === "ru" ? n.subRu : n.subEn}</span>`;
+      btn.addEventListener("click", () => {
+        if (state[tier] === n.id) return;
+        state[tier] = n.id;
+        playSfx("note");
+        haptic("select");
+        syncVisuals();
+      });
+      row.appendChild(btn);
+    });
+    document.getElementById(pickedId).textContent = getPicked(tier)[lang];
+  });
+}
+
+function renderFlaconOpts() {
+  const capGrid = document.getElementById("capGrid");
+  capGrid.innerHTML = "";
+  CAPS.forEach((c) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "opt-card";
+    btn.setAttribute("aria-pressed", String(state.cap === c.id));
+    btn.innerHTML = `<span class="swatch-dot" style="background:${c.swatch}"></span><span class="o-main">${c[lang]}</span>`;
+    btn.addEventListener("click", () => {
+      state.cap = c.id;
+      if (capMat) {
+        capMat.color.setHex(c.color);
+        capMat.metalness = c.metalness;
+        capMat.roughness = c.roughness;
+      }
+      playSfx("cap");
+      haptic("light");
+      renderFlaconOpts();
+      updateSummaries();
+    });
+    capGrid.appendChild(btn);
+  });
+  document.getElementById("pickedCap").textContent = getCap()[lang];
+
+  const volGrid = document.getElementById("volGrid");
+  volGrid.innerHTML = "";
+  VOLUMES.forEach((v) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "opt-card";
+    btn.setAttribute("aria-pressed", String(state.volume === v.id));
+    btn.innerHTML = `<span class="o-main">${v[lang]}</span><span class="o-sub">${lang === "ru" ? v.subRu : v.subEn}</span>`;
+    btn.addEventListener("click", () => {
+      state.volume = v.id;
+      playSfx("note");
+      haptic("select");
+      renderFlaconOpts();
+      updateSummaries();
+      redrawLabelTexture();
+    });
+    volGrid.appendChild(btn);
+  });
+  document.getElementById("pickedVol").textContent = getVol()[lang];
+}
+
+function updateSummaries() {
+  const top = getPicked("top");
+  const heart = getPicked("heart");
+  const base = getPicked("base");
+
+  const fresh = Math.round(top.fresh * 0.5 + heart.fresh * 0.3 + base.fresh * 0.2);
+  const depth = Math.round(top.depth * 0.15 + heart.depth * 0.35 + base.depth * 0.5);
+  const sillage = Math.round(top.sillage * 0.2 + heart.sillage * 0.35 + base.sillage * 0.45);
+
+  document.getElementById("valFresh").textContent = fresh + "%";
+  document.getElementById("barFresh").style.width = fresh + "%";
+  document.getElementById("valDepth").textContent = depth + "%";
+  document.getElementById("barDepth").style.width = depth + "%";
+  document.getElementById("valSillage").textContent = sillage + "%";
+  document.getElementById("barSillage").style.width = sillage + "%";
+
+  const col = computeElixirColor();
+  targetElixirColor.copy(col);
+  document.documentElement.style.setProperty("--elixir", "#" + col.getHexString());
+
+  const vol = getVol();
+  const cap = getCap();
+  document.getElementById("dosName").textContent = (state.name || "SILLAGE").trim().toUpperCase();
+  document.getElementById("dosCode").textContent = computeFormulaCode();
+  document.getElementById("dosPyramid").textContent = `${top[lang]} / ${heart[lang]} / ${base[lang]}`;
+  document.getElementById("dosFlacon").textContent = `${vol[lang]} · ${cap[lang]}`;
+  document.getElementById("dosEngrave").textContent = (state.initials || "—").trim().toUpperCase();
+  document.getElementById("totalPrice").textContent = lang === "ru"
+    ? `${vol.rub.toLocaleString("ru-RU")} ₽`
+    : `$${vol.usd}`;
+}
+
+function syncVisuals() {
+  renderNotes();
+  updateSummaries();
+  redrawLabelTexture();
+}
+
+/* ---------- CONTROLS ---------- */
+const tabBtns = document.querySelectorAll(".tab-btn");
+const tabIndicator = document.getElementById("tabIndicator");
+const panels = [0, 1, 2].map((i) => document.getElementById("panel-" + i));
+
+tabBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const idx = Number(btn.dataset.tab);
+    state.tab = idx;
+    tabBtns.forEach((b, i) => b.setAttribute("aria-selected", String(i === idx)));
+    panels.forEach((p, i) => p.classList.toggle("active", i === idx));
+    tabIndicator.style.transform = `translateX(${idx * 100}%)`;
+    haptic("select");
+    // Face bottle cleanly toward viewer when editing label or ordering
+    if (idx === 1 || idx === 2) {
+      targetRotY = Math.round(targetRotY / (Math.PI * 2)) * Math.PI * 2;
+      targetRotX = 0.04;
+    }
+  });
+});
+
+// Cap toggle
+const capBtn = document.getElementById("capBtn");
+function setCapOpen(open, silent = false) {
+  state.capOpen = open;
+  capBtn.setAttribute("aria-pressed", String(open));
+  capBtn.classList.toggle("is-active", open);
+  document.getElementById("capBtnLabel").textContent = open ? I18N[lang].closeCap : I18N[lang].openCap;
+  if (!silent) {
+    playSfx("cap");
+    haptic("medium");
+  }
+}
+capBtn.addEventListener("click", () => setCapOpen(!state.capOpen));
+
+// Spray test action
+let toastTimer = null;
+const scentToast = document.getElementById("scentToast");
+function showToast(msg) {
+  scentToast.textContent = msg;
+  scentToast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => scentToast.classList.remove("show"), 2000);
+}
+
+document.getElementById("sprayBtn").addEventListener("click", () => {
+  // Angle bottle slightly so mist sprays dramatically across frame
+  targetRotY = Math.round(targetRotY / (Math.PI * 2)) * Math.PI * 2 - 0.36;
+  targetRotX = 0.06;
+  const doSpray = () => {
+    playSfx("spray");
+    haptic("heavy");
+    triggerMistBurst();
+    showToast(I18N[lang].sprayMsg((state.name || "SILLAGE").trim().toUpperCase()));
+  };
+  if (!state.capOpen) {
+    setCapOpen(true);
+    setTimeout(doSpray, 280);
+  } else {
+    doSpray();
+  }
+});
+
+// Sound toggle
+const soundBtn = document.getElementById("soundBtn");
+soundBtn.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  soundBtn.setAttribute("aria-pressed", String(soundEnabled));
+  document.getElementById("icoSoundOn").hidden = !soundEnabled;
+  document.getElementById("icoSoundOff").hidden = soundEnabled;
+  haptic("select");
+  if (soundEnabled) playSfx("note");
+});
+
+// Language toggle
+const toggleLang = () => {
+  lang = lang === "ru" ? "en" : "ru";
+  haptic("select");
+  applyLanguage();
+};
+document.getElementById("langBtn").addEventListener("click", toggleLang);
+document.getElementById("introLangBtn").addEventListener("click", toggleLang);
+
+// Live label engraving inputs
+document.getElementById("scentNameInput").addEventListener("input", (e) => {
+  state.name = e.target.value;
+  updateSummaries();
+  redrawLabelTexture();
+});
+
+document.getElementById("initialsInput").addEventListener("input", (e) => {
+  state.initials = e.target.value;
+  updateSummaries();
+  redrawLabelTexture();
+});
+
+// Intro video (plays automatically, freezes cleanly on final frame)
+const introScreenEl = document.getElementById("introScreen");
+const introVideo = document.getElementById("introVideo");
+introVideo.addEventListener("canplay", () => {
+  introScreenEl.classList.add("has-media");
+  introVideo.classList.add("ready");
+  if (!reduceMotion) introVideo.play().catch(() => {});
+}, { once: true });
+introVideo.addEventListener("ended", () => {
+  try {
+    if (introVideo.duration) introVideo.currentTime = introVideo.duration - 0.05;
+    introVideo.pause();
+  } catch (e) {}
+});
+introVideo.addEventListener("error", () => {
+  introScreenEl.classList.remove("has-media");
+  introVideo.hidden = true;
+});
+
+document.getElementById("enterBtn").addEventListener("click", () => {
+  unlockAudio();
+  playSfx("cap");
+  haptic("medium");
+  const intro = document.getElementById("introScreen");
+  intro.classList.add("leaving");
+  setTimeout(() => { intro.hidden = true; }, 220);
+});
+
+// Order confirmation sheet
+const orderSheet = document.getElementById("orderSheet");
+const recipeText = document.getElementById("recipeText");
+const copyBtn = document.getElementById("copyRecipeBtn");
+
+document.getElementById("orderBtn").addEventListener("click", () => {
+  playSfx("note");
+  haptic("success");
+  const vol = getVol();
+  const cap = getCap();
+  const price = lang === "ru" ? `${vol.rub.toLocaleString("ru-RU")} ₽` : `$${vol.usd}`;
+  const summary = lang === "ru"
+    ? `SILLAGE · Заказ авторского флакона\nАромат: ${(state.name || "SILLAGE").trim().toUpperCase()} (${computeFormulaCode()})\nПирамида: ${getPicked("top").ru} / ${getPicked("heart").ru} / ${getPicked("base").ru}\nФлакон: ${vol.ru}, крышка «${cap.ru}»\nГравировка: ${(state.initials || "—").trim().toUpperCase()}\nСтоимость: ${price}`
+    : `SILLAGE · Bespoke Flacon Order\nTitle: ${(state.name || "SILLAGE").trim().toUpperCase()} (${computeFormulaCode()})\nPyramid: ${getPicked("top").en} / ${getPicked("heart").en} / ${getPicked("base").en}\nFlacon: ${vol.en}, ${cap.en} cap\nEngraving: ${(state.initials || "—").trim().toUpperCase()}\nTotal: ${price}`;
+  recipeText.textContent = summary;
+  copyBtn.textContent = I18N[lang].copyFormula;
+  orderSheet.classList.add("open");
+  orderSheet.setAttribute("aria-hidden", "false");
+});
+
+document.getElementById("closeSheetBtn").addEventListener("click", () => {
+  orderSheet.classList.remove("open");
+  orderSheet.setAttribute("aria-hidden", "true");
+});
+
+orderSheet.addEventListener("click", (e) => {
+  if (e.target === orderSheet) {
+    orderSheet.classList.remove("open");
+    orderSheet.setAttribute("aria-hidden", "true");
+  }
+});
+
+copyBtn.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(recipeText.textContent);
+    copyBtn.textContent = I18N[lang].copied;
+    playSfx("cap");
+    haptic("success");
+  } catch (e) {}
+});
+
+/* ---------- INIT ---------- */
+applyLanguage();
+</script>
+</body>
+</html>

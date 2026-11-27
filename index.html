@@ -146,6 +146,10 @@ body.inapp .feed{overflow:hidden}
           <img id="coverSL" src="covers/step-loud.jpg" alt="" width="1024" height="576" loading="lazy" decoding="async">
           <span class="tag"><span data-i18n="tag_step-loud">Step Loud · магазин кроссовок</span> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </button>
+        <button class="card" type="button" data-src="sillage/" aria-label="Открыть SILLAGE" data-i18n-aria="open_sillage">
+          <img src="covers/sillage.jpg" alt="" width="1024" height="576" loading="lazy" decoding="async">
+          <span class="tag"><span data-i18n="tag_sillage">SILLAGE · ателье ароматов</span> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </button>
     </div>
   </section>
 </main>
@@ -191,12 +195,12 @@ hero.addEventListener('click',()=>{
 const I18N={
   ru:{skip:'Пропустить',tap:'Нажмите, чтобы начать',swipe:'Смахните вверх',toDemos:'Перейти к демо',projects:'Проекты',
       title:'Наши проекты',sub:'Нажмите на обложку, чтобы открыть приложение',back:'Назад',app:'Демо-приложение',
-      tag_pogruzhenie:'Погружение · дайв-центр','tag_viet-ride':'Viet Ride · аренда байков','tag_step-loud':'Step Loud · магазин кроссовок',
-      open_pogruzhenie:'Открыть Погружение','open_viet-ride':'Открыть Viet Ride','open_step-loud':'Открыть Step Loud'},
+      tag_pogruzhenie:'Погружение · дайв-центр','tag_viet-ride':'Viet Ride · аренда байков','tag_step-loud':'Step Loud · магазин кроссовок',tag_sillage:'SILLAGE · ателье ароматов',
+      open_pogruzhenie:'Открыть Погружение','open_viet-ride':'Открыть Viet Ride','open_step-loud':'Открыть Step Loud',open_sillage:'Открыть SILLAGE'},
   en:{skip:'Skip',tap:'Tap to start',swipe:'Swipe up',toDemos:'Go to demos',projects:'Projects',
       title:'Our projects',sub:'Tap a cover to open the app',back:'Back',app:'Demo app',
-      tag_pogruzhenie:'Deep Dive · dive center','tag_viet-ride':'Viet Ride · bike rental','tag_step-loud':'Step Loud · sneaker store',
-      open_pogruzhenie:'Open Deep Dive','open_viet-ride':'Open Viet Ride','open_step-loud':'Open Step Loud'}
+      tag_pogruzhenie:'Deep Dive · dive center','tag_viet-ride':'Viet Ride · bike rental','tag_step-loud':'Step Loud · sneaker store',tag_sillage:'SILLAGE · fragrance atelier',
+      open_pogruzhenie:'Open Deep Dive','open_viet-ride':'Open Viet Ride','open_step-loud':'Open Step Loud',open_sillage:'Open SILLAGE'}
 };
 const pickLang=()=>{
   try{const q=new URLSearchParams(location.search).get('lang');if(q==='ru'||q==='en')return q;}catch(e){}
