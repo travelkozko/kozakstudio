@@ -7,7 +7,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>SILLAGE — Ателье ароматов</title>
 <script>
-const BUILD = "202611280845";
+const BUILD = "202611280850";
 const LANG = (() => {
   try {
     const q = new URLSearchParams(location.search).get("lang");
@@ -164,9 +164,9 @@ button:focus-visible, input:focus-visible {
   left: 10%;
   right: 10%;
   top: 2px;
-  height: 40%;
+  height: 34%;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.04) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.02) 100%);
   pointer-events: none;
 }
 
@@ -340,10 +340,14 @@ button:focus-visible, input:focus-visible {
 .orbit-hint {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  height: 36px;
   font-size: 11px;
+  font-weight: 600;
   color: var(--muted);
-  padding: 6px 11px;
+  padding: 0 11px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: opacity 280ms ease-out;
 }
 
@@ -351,18 +355,21 @@ button:focus-visible, input:focus-visible {
 
 .bottle-controls {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 
 .stage-btn {
   height: 36px;
-  padding: 0 14px;
+  padding: 0 13px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   font-size: 12px;
   font-weight: 600;
   color: var(--paper);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .stage-btn.is-active {
@@ -1316,9 +1323,9 @@ button:focus-visible, input:focus-visible {
     ru: {
       city: "Грасс · Ателье",
       loading3d: "Загружаем флакон…",
-      rotateHint: "360° пальцем",
-      openCap: "Снять крышку",
-      closeCap: "Надеть крышку",
+      rotateHint: "360°",
+      openCap: "Крышка",
+      closeCap: "Закрыть",
       spray: "Распылить",
       tabNotes: "Пирамида",
       tabFlacon: "Флакон",
@@ -1353,9 +1360,9 @@ button:focus-visible, input:focus-visible {
     en: {
       city: "Grasse · Atelier",
       loading3d: "Loading flacon…",
-      rotateHint: "Drag 360°",
-      openCap: "Lift cap",
-      closeCap: "Close cap",
+      rotateHint: "360°",
+      openCap: "Cap",
+      closeCap: "Close",
       spray: "Spray",
       tabNotes: "Pyramid",
       tabFlacon: "Flacon",
@@ -1775,10 +1782,10 @@ button:focus-visible, input:focus-visible {
       lastDrawnKey = cacheKey;
     }
 
-    // Center & scale the square Cycles render cleanly inside the stage
-    const drawSize = Math.min(cssW * 1.06, cssH * 1.08);
+    // Center & frame the square Cycles render cleanly between top header and bottom dock
+    const drawSize = Math.min(cssW * 0.90, cssH * 0.88);
     const dx = (cssW - drawSize) * 0.5;
-    const dy = (cssH - drawSize) * 0.46;
+    const dy = (cssH - drawSize) * 0.55 + 12;
 
     ctx.drawImage(compCanvas, dx, dy, drawSize, drawSize);
 
@@ -1834,9 +1841,9 @@ button:focus-visible, input:focus-visible {
     if (!dragging || !assets.ready) return;
     const dx = e.clientX - lastX;
     lastX = e.clientX;
-    const deltaFrames = -dx * 0.068;
+    const deltaFrames = -dx * 0.042;
     framePos += deltaFrames;
-    spinVel = deltaFrames * 28;
+    spinVel = deltaFrames * 22;
   });
 
   const endDrag = () => { dragging = false; };
