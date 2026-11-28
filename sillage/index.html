@@ -7,7 +7,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>SILLAGE — Ателье ароматов</title>
 <script>
-const BUILD = "202611280850";
+const BUILD = "202611280900";
 const LANG = (() => {
   try {
     const q = new URLSearchParams(location.search).get("lang");
@@ -1536,10 +1536,16 @@ button:focus-visible, input:focus-visible {
     meta: null,
     beauty: null,
     masks: null,
+    beautyB: null,
+    masksB: null,
     openBeauty: null,
     openMask: null,
     ready: false
   };
+
+  // Cached per-frame mask ImageData (read once, never stalls drag!) & composed frame canvases
+  const maskPixelCache = new Map();
+  const composedCache = new Map();
 
   function loadImg(src) {
     return new Promise((resolve, reject) => {
@@ -1555,12 +1561,16 @@ button:focus-visible, input:focus-visible {
     fetch(`media/turntable.json?b=${BUILD}`).then((r) => r.json()),
     loadImg(`media/turntable_beauty.webp?b=${BUILD}`),
     loadImg(`media/turntable_masks.webp?b=${BUILD}`),
+    loadImg(`media/turntable_beauty_b.webp?b=${BUILD}`).catch(() => null),
+    loadImg(`media/turntable_masks_b.webp?b=${BUILD}`).catch(() => null),
     loadImg(`media/hero_open.webp?b=${BUILD}`),
     loadImg(`media/hero_open_mask.webp?b=${BUILD}`)
-  ]).then(([meta, beauty, masks, openBeauty, openMask]) => {
+  ]).then(([meta, beauty, masks, beautyB, masksB, openBeauty, openMask]) => {
     assets.meta = meta;
     assets.beauty = beauty;
     assets.masks = masks;
+    assets.beautyB = beautyB;
+    assets.masksB = masksB;
     assets.openBeauty = openBeauty;
     assets.openMask = openMask;
     assets.ready = true;
@@ -1571,17 +1581,20 @@ button:focus-visible, input:focus-visible {
     stageLoader.textContent = lang === "ru" ? "Загрузите рендеры турнтейбла" : "Turntable renders unavailable";
   });
 
-  // Spin & Open-Cap physics state
-  let framePos = 0.0;        // continuous 0..24
-  let spinVel = 0.0;         // frames per second
-  let targetSnap = null;     // optional target frame when centering for cap/label
+  // Silky 48-frame Spin & Open-Cap physics state
+  let framePos = 0.0;        // displayed continuous angle (0..frames)
+  let targetFramePos = 0.0;  // finger-driven target angle (damped smoothly into framePos)
+  let spinVel = 0.0;         // smoothed velocity in frames/sec
+  let targetSnap = null;     // optional snap target (frame 0 for cap/label)
   let openBlend = 0.0;       // 0 = closed turntable, 1 = raytraced open cap hero
   let dragging = false;
   let lastX = 0;
-  let lastDrawnKey = "";
+  let lastMoveTime = 0;
+  let needsRedraw = true;
 
   function invalidateFrameCache() {
-    lastDrawnKey = "";
+    composedCache.clear();
+    needsRedraw = true;
   }
 
   // Bilinear quad-subdivision perspective warp of labelInk onto 4 exact Cycles screen corners
@@ -1644,24 +1657,60 @@ button:focus-visible, input:focus-visible {
     targetCtx.restore();
   }
 
-  // Compose Cycles frame + selective Liquid/Cap RGB-mask tinting
-  function composeBottleFrame(frameIdx, useOpen) {
+  function getMaskPixels(frameIdx, useOpen) {
+    const key = useOpen ? "open" : frameIdx;
+    if (maskPixelCache.has(key)) return maskPixelCache.get(key);
+    const meta = assets.meta;
+    const cols = meta.cols || 6;
+    const ms = meta.maskSize || 256;
+    mctx.clearRect(0, 0, ms, ms);
+    if (useOpen) {
+      mctx.drawImage(assets.openMask, 0, 0, ms, ms);
+    } else if (meta.dualSheets && assets.masksB) {
+      const isOdd = (frameIdx & 1) === 1;
+      const slot = frameIdx >> 1;
+      const col = slot % cols;
+      const row = Math.floor(slot / cols);
+      mctx.drawImage(isOdd ? assets.masksB : assets.masks, col * ms, row * ms, ms, ms, 0, 0, ms, ms);
+    } else {
+      const slot = meta.dualSheets ? (frameIdx >> 1) : frameIdx;
+      const col = slot % cols;
+      const row = Math.floor(slot / cols);
+      mctx.drawImage(assets.masks, col * ms, row * ms, ms, ms, 0, 0, ms, ms);
+    }
+    const data = mctx.getImageData(0, 0, ms, ms).data;
+    maskPixelCache.set(key, data);
+    return data;
+  }
+
+  // Compose & cache Cycles frame + selective Liquid/Cap RGB-mask tinting (0.2ms on cache hit!)
+  function getComposedFrame(frameIdx, useOpen) {
+    const key = useOpen ? "open" : frameIdx;
+    if (composedCache.has(key)) return composedCache.get(key);
+
     const meta = assets.meta;
     const s = meta.size || 512;
     const cols = meta.cols || 6;
     const ms = meta.maskSize || 256;
 
-    cctx.clearRect(0, 0, s, s);
-    mctx.clearRect(0, 0, ms, ms);
+    const out = document.createElement("canvas");
+    out.width = s;
+    out.height = s;
+    const octx = out.getContext("2d");
 
     if (useOpen) {
-      cctx.drawImage(assets.openBeauty, 0, 0, s, s);
-      mctx.drawImage(assets.openMask, 0, 0, ms, ms);
+      octx.drawImage(assets.openBeauty, 0, 0, s, s);
+    } else if (meta.dualSheets && assets.beautyB) {
+      const isOdd = (frameIdx & 1) === 1;
+      const slot = frameIdx >> 1;
+      const col = slot % cols;
+      const row = Math.floor(slot / cols);
+      octx.drawImage(isOdd ? assets.beautyB : assets.beauty, col * s, row * s, s, s, 0, 0, s, s);
     } else {
-      const col = frameIdx % cols;
-      const row = Math.floor(frameIdx / cols);
-      cctx.drawImage(assets.beauty, col * s, row * s, s, s, 0, 0, s, s);
-      mctx.drawImage(assets.masks, col * ms, row * ms, ms, ms, 0, 0, ms, ms);
+      const slot = meta.dualSheets ? (frameIdx >> 1) : frameIdx;
+      const col = slot % cols;
+      const row = Math.floor(slot / cols);
+      octx.drawImage(assets.beauty, col * s, row * s, s, s, 0, 0, s, s);
     }
 
     const elixirRGB = computeElixirRGB();
@@ -1669,9 +1718,8 @@ button:focus-visible, input:focus-visible {
     const needCapTint = state.cap !== "obsidian";
 
     if (!isDefaultAmber || needCapTint) {
-      const mData = mctx.getImageData(0, 0, ms, ms).data;
+      const mData = getMaskPixels(frameIdx, useOpen);
 
-      // 1. Liquid real-time color shift strictly inside R-mask (preserves 100% of Cycles reflections!)
       if (!isDefaultAmber) {
         const imgData = tctx.createImageData(ms, ms);
         const td = imgData.data;
@@ -1686,17 +1734,16 @@ button:focus-visible, input:focus-visible {
           }
         }
         tctx.putImageData(imgData, 0, 0);
-        cctx.save();
-        cctx.globalCompositeOperation = "color";
-        cctx.globalAlpha = 0.78;
-        cctx.drawImage(tintCanvas, 0, 0, s, s);
-        cctx.globalCompositeOperation = "soft-light";
-        cctx.globalAlpha = 0.34;
-        cctx.drawImage(tintCanvas, 0, 0, s, s);
-        cctx.restore();
+        octx.save();
+        octx.globalCompositeOperation = "color";
+        octx.globalAlpha = 0.78;
+        octx.drawImage(tintCanvas, 0, 0, s, s);
+        octx.globalCompositeOperation = "soft-light";
+        octx.globalAlpha = 0.34;
+        octx.drawImage(tintCanvas, 0, 0, s, s);
+        octx.restore();
       }
 
-      // 2. Cap material finish swap strictly inside G-mask (keeps crisp 20-flute specular ridges!)
       if (needCapTint) {
         const imgData = tctx.createImageData(ms, ms);
         const td = imgData.data;
@@ -1712,20 +1759,22 @@ button:focus-visible, input:focus-visible {
           }
         }
         tctx.putImageData(imgData, 0, 0);
-        cctx.save();
-        cctx.globalCompositeOperation = isBrass ? "screen" : "soft-light";
-        cctx.globalAlpha = isBrass ? 0.52 : 0.72;
-        cctx.drawImage(tintCanvas, 0, 0, s, s);
-        cctx.globalCompositeOperation = "color";
-        cctx.globalAlpha = isBrass ? 0.85 : 0.75;
-        cctx.drawImage(tintCanvas, 0, 0, s, s);
-        cctx.restore();
+        octx.save();
+        octx.globalCompositeOperation = isBrass ? "screen" : "soft-light";
+        octx.globalAlpha = isBrass ? 0.52 : 0.72;
+        octx.drawImage(tintCanvas, 0, 0, s, s);
+        octx.globalCompositeOperation = "color";
+        octx.globalAlpha = isBrass ? 0.85 : 0.75;
+        octx.drawImage(tintCanvas, 0, 0, s, s);
+        octx.restore();
       }
     }
 
-    // Draw perspective-mapped embossed ink directly onto the Cycles cotton paper label!
     const corners = useOpen ? meta.openLabelCorners : meta.labelCorners[frameIdx];
-    drawWarpedLabel(cctx, corners, 0, 0, s);
+    drawWarpedLabel(octx, corners, 0, 0, s);
+
+    composedCache.set(key, out);
+    return out;
   }
 
   /* ---------- VOLUMETRIC 2D MIST PLUME PARTICLES ---------- */
@@ -1775,19 +1824,14 @@ button:focus-visible, input:focus-visible {
     const n = meta.frames;
     const idx = ((Math.round(framePos) % n) + n) % n;
     const useOpen = openBlend > 0.5;
-    const cacheKey = `${idx}_${useOpen}_${state.top}_${state.heart}_${state.base}_${state.cap}_${state.volume}_${state.name}_${state.initials}_${lang}`;
-
-    if (cacheKey !== lastDrawnKey) {
-      composeBottleFrame(idx, useOpen);
-      lastDrawnKey = cacheKey;
-    }
+    const frameImg = getComposedFrame(idx, useOpen);
 
     // Center & frame the square Cycles render cleanly between top header and bottom dock
     const drawSize = Math.min(cssW * 0.90, cssH * 0.88);
     const dx = (cssW - drawSize) * 0.5;
     const dy = (cssH - drawSize) * 0.55 + 12;
 
-    ctx.drawImage(compCanvas, dx, dy, drawSize, drawSize);
+    ctx.drawImage(frameImg, dx, dy, drawSize, drawSize);
 
     // Subtle colored caustic under-glow on the basalt stone synced to chosen notes
     const [er, eg, eb] = computeElixirRGB();
@@ -1825,28 +1869,42 @@ button:focus-visible, input:focus-visible {
     }
   }
 
-  /* ---------- TOUCH / MOUSE 360° DRAG ---------- */
+  /* ---------- TOUCH / MOUSE 360° SILKY DRAG ---------- */
   stageWrap.addEventListener("pointerdown", (e) => {
     if (e.target.closest("button")) return;
     dragging = true;
     targetSnap = null;
+    targetFramePos = framePos;
     spinVel = 0;
     orbitHint.classList.add("faded");
     if (state.capOpen) setCapOpen(false, true);
     lastX = e.clientX;
+    lastMoveTime = performance.now();
     stageWrap.setPointerCapture(e.pointerId);
   });
 
   stageWrap.addEventListener("pointermove", (e) => {
     if (!dragging || !assets.ready) return;
+    const now = performance.now();
     const dx = e.clientX - lastX;
+    const dtMove = Math.max(0.008, (now - lastMoveTime) / 1000);
     lastX = e.clientX;
-    const deltaFrames = -dx * 0.042;
-    framePos += deltaFrames;
-    spinVel = deltaFrames * 22;
+    lastMoveTime = now;
+    // Scale cleanly to 48 frames (7.5 deg/frame) for weighty, responsive control
+    const scale = (assets.meta.frames || 48) / 48;
+    const deltaFrames = -dx * 0.088 * scale;
+    targetFramePos += deltaFrames;
+    const instVel = Math.max(-42, Math.min(42, deltaFrames / dtMove));
+    spinVel = spinVel * 0.55 + instVel * 0.45;
+    needsRedraw = true;
   });
 
-  const endDrag = () => { dragging = false; };
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    // Kill residual flick velocity if finger stopped before lifting
+    if (performance.now() - lastMoveTime > 90) spinVel = 0;
+  };
   stageWrap.addEventListener("pointerup", endDrag);
   stageWrap.addEventListener("pointercancel", endDrag);
 
@@ -1856,7 +1914,9 @@ button:focus-visible, input:focus-visible {
     const dt = Math.min(0.05, (now - prevT) / 1000);
     prevT = now;
 
-    let dirty = false;
+    let dirty = needsRedraw;
+    needsRedraw = false;
+
     if (assets.ready) {
       const n = assets.meta.frames;
       if (targetSnap !== null) {
@@ -1864,17 +1924,36 @@ button:focus-visible, input:focus-visible {
         let diff = targetSnap - cur;
         if (diff > n / 2) diff -= n;
         if (diff < -n / 2) diff += n;
-        if (Math.abs(diff) < 0.08) {
+        if (Math.abs(diff) < 0.06) {
           framePos = targetSnap;
+          targetFramePos = targetSnap;
           targetSnap = null;
         } else {
-          framePos = cur + diff * (1 - Math.exp(-11 * dt));
+          framePos = cur + diff * (1 - Math.exp(-12 * dt));
+          targetFramePos = framePos;
         }
         dirty = true;
-      } else if (!dragging && Math.abs(spinVel) > 0.05) {
-        framePos += spinVel * dt;
-        spinVel *= Math.pow(0.08, dt);
-        dirty = true;
+      } else if (dragging) {
+        // Silky critically-damped follow during active finger drag!
+        const gap = targetFramePos - framePos;
+        if (Math.abs(gap) > 0.004) {
+          framePos += gap * (1 - Math.exp(-26 * dt));
+          dirty = true;
+        }
+      } else {
+        // Smooth momentum coasting after finger lift
+        if (Math.abs(spinVel) > 0.08) {
+          targetFramePos += spinVel * dt;
+          spinVel *= Math.pow(0.06, dt);
+          dirty = true;
+        } else {
+          spinVel = 0;
+        }
+        const gap = targetFramePos - framePos;
+        if (Math.abs(gap) > 0.004) {
+          framePos += gap * (1 - Math.exp(-22 * dt));
+          dirty = true;
+        }
       }
 
       const openGoal = state.capOpen ? 1 : 0;
